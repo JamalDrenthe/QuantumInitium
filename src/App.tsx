@@ -788,10 +788,27 @@ export function App() {
 
   useEffect(() => {
     if (menuOpen) {
+      const trigger = document.getElementById('main-hamburger-menu-btn');
+      const drawer = document.getElementById('main-hamburger-drawer');
+      const focusables = () => Array.from(drawer?.querySelectorAll<HTMLElement>('button:not([disabled]), a[href], input:not([disabled]), select:not([disabled])') ?? []).filter((item) => item.getClientRects().length > 0);
+      focusables()[0]?.focus();
+      const trap = (event: KeyboardEvent) => {
+        if (event.key !== 'Tab') return;
+        const items = focusables();
+        if (!items.length) return;
+        const index = items.indexOf(document.activeElement as HTMLElement);
+        if (index < 0 || (event.shiftKey ? index === 0 : index === items.length - 1)) {
+          event.preventDefault();
+          items[event.shiftKey ? items.length - 1 : 0].focus();
+        }
+      };
+      document.addEventListener('keydown', trap);
       const prevOverflow = document.body.style.overflow;
       document.body.style.overflow = 'hidden';
       return () => {
         document.body.style.overflow = prevOverflow;
+        document.removeEventListener('keydown', trap);
+        trigger?.focus();
       };
     }
   }, [menuOpen]);
@@ -1166,14 +1183,6 @@ export function App() {
 
           {/* Right Area: Minimal Active Section Indicator & Apple Hamburger Button */}
           <div className="flex items-center gap-2.5">
-            {/* Contextual Active Module Pill */}
-            <div className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/[0.04] border border-white/10 text-xs text-[#86868b]">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#2997ff]"></span>
-              <span className="text-white font-medium">
-                {navTabs.find((t) => t.id === activeTab)?.label || 'Overzicht'}
-              </span>
-            </div>
-
             {/* Apple Pro Hamburger Menu Button */}
             <button
               id="main-hamburger-menu-btn"
@@ -1186,6 +1195,7 @@ export function App() {
               }`}
               aria-label={menuOpen ? 'Sluit hoofdmenu' : 'Open hoofdmenu'}
               aria-expanded={menuOpen}
+              aria-haspopup="dialog"
             >
               <div className="w-4 h-4 flex items-center justify-center">
                 {menuOpen ? (
@@ -1224,6 +1234,7 @@ export function App() {
               exit={{ x: '100%' }}
               transition={{ type: 'spring', damping: 30, stiffness: 300, mass: 0.8 }}
               className="fixed inset-y-0 right-0 z-50 w-full max-w-md sm:max-w-lg apple-glass border-l border-white/[0.12] flex flex-col shadow-2xl overflow-hidden"
+              id="main-hamburger-drawer"
               role="dialog"
               aria-modal="true"
               aria-label={language === 'en' ? 'Main Menu' : 'Hoofdmenu'}
